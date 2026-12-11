@@ -336,6 +336,11 @@ Offen:
   (`pixel_image.rim_light`), die Schattenseite bleibt dunkel umrandet. So heben sich auch dunkle Figuren vom Boden ab.
 - Sterben ohne Ausblenden und ohne freie Drehung: Zweibeiner kippen über 45° (RotSprite: Scale2x, drehen, je Zelle
   die häufigste Farbe) auf 90° und liegen dann, alle Körperbauten werden in vier Stufen dunkler bis zur Silhouette.
+- Kampf- und Laufanimation: Zweibeiner setzen die Beine abwechselnd (das vordere hebt sich). Figuren aus Puppenteilen
+  bewegen im Angriff ihre Waffe: Schwerter, Äxte und Keulen schwingen (ausholen, durchziehen, vorn, zurück), Speere und
+  Stangen stoßen nach vorn, Bögen werden gespannt, Stäbe gehoben. Die Waffe kommt aus der Waffenkachel der Puppe, die
+  auf die SD-Figur übertragen wird, und wird per RotSprite um die Hand gedreht. Monster aus einer Kachel schnellen
+  wie bisher vor. Ein Versuch, die Bilder mit SD nachzuzeichnen, flackerte zu stark (Wappen, Helm, Größe wechseln).
 - Schrift: monogram (CC0) als Pixelschrift, nur in 16, 32 und 48 (ganzzahlige Vielfache), keine Kantenglättung.
 
 ### Vorgaben für neue Grafik (als Zahlen)
@@ -348,7 +353,7 @@ Offen:
 | Farben | die 64 aus `tools/palette.py`, nichts anderes (der Shader zieht sonst um) |
 | Licht | von oben links: heller Rand oben/links, dunkler Umriss unten/rechts |
 | Transparenz | nur ganz oder gar nicht; Schatten und Leuchten als 4x4-Bayer-Raster |
-| Animation | 16 Bilder je Figur (4 Stehen, 4 Laufen, 4 Angriff, 4 Tod), keine Drehung außer 90° oder RotSprite-45° |
+| Animation | 16 Bilder je Figur (4 Stehen, 4 Laufen, 4 Angriff, 4 Tod); gedreht wird nur per RotSprite oder um 90°, Waffen um die Hand |
 | Schrift | monogram in 16 (Text), 32 (Überschrift), 48 (Titel) |
 | Licht im Bild | drei flache Ringe, Grenzen gerastert |
 | Vermeiden | Alpha-Ausblenden, freie Drehung, weiche Verläufe, Text in Bildern, Systemschrift |

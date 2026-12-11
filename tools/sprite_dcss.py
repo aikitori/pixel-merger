@@ -700,24 +700,194 @@ def finish(img):
 def build():
     """Liefert (Einheiten, Gegner) als Dict Id -> Img."""
     units = {}
+    WEAPONS.clear()
+
+    def keep(uid, make, drawn, img, ranged):
+        units[uid] = img
+        weapon = weapon_of(make, drawn, img, ranged)
+        if weapon:
+            WEAPONS[uid] = weapon
+
     for key, line in content.LINES.items():
         for uid in line['ids']:
-            units[uid] = finish(sd_figure(f'units/{uid}') or LINE[uid]())
+            drawn = sd_figure(f'units/{uid}') or LINE[uid]()
+            keep(uid, LINE[uid], drawn, finish(drawn), content.attack_style(uid) != 'melee')
     for base, combo in content.COMBOS.items():
         spec = COMBO[base]
         color = combo['color']
         drawn = sd_figure(f'units/{base}')  # ein Bild für alle Stufen, die Stufe zeigt dann der Rand
         for level, uid in enumerate(content.combo_ids(base), 1):
-            if drawn:
-                img = tier(drawn, level, color)
-            elif isinstance(spec, list):
-                img = spec[level - 1]()
-            else:
-                img = tier(spec(), level, color)
-            units[uid] = finish(img)
-    enemies = {uid: finish((sd_sprite(uid) if uid.startswith('boss_') else sd_figure(f'enemies/{uid}')) or fn())
-               for uid, fn in ENEMIES.items()}
+            make = spec[level - 1] if isinstance(spec, list) else spec
+            base_img = drawn or make()
+            img = tier(base_img, level, color) if drawn or not isinstance(spec, list) else base_img
+            keep(uid, make, base_img, finish(img), content.attack_style(uid) != 'melee')
+    enemies = {}
+    for uid, fn in ENEMIES.items():
+        drawn = (sd_sprite(uid) if uid.startswith('boss_') else sd_figure(f'enemies/{uid}')) or fn()
+        enemies[uid] = finish(drawn)
+        weapon = weapon_of(fn, drawn, enemies[uid], uid in ENEMY_RANGED)
+        if weapon and not uid.startswith('boss_'):
+            WEAPONS[f'enemies/{uid}'] = weapon
     return units, enemies
+
+
+
+# --- Waffen ----------------------------------------------------------------------------
+# Puppenfiguren tragen die Waffe als eigene Kachel (player/hand_right/...). Ihre Pixel findet weapon_of() auch in
+# der SD-Figur, die aus der Puppe gezeichnet ist: Waffe einfärben, Umrisse übereinanderlegen. Im Angriff wird die
+# Waffe ausgeschnitten und um den Griff gedreht (RotSprite) bzw. verschoben.
+# WIELD je Bild: (Grad, dx, dy). Schwingen: ausholen, durchziehen, vorn, zurück.
+WIELD = {
+    'swing': [(-30, 0, 0), (45, 0, 0), (100, 1, 0), (20, 0, 0)],
+    'thrust': [(-10, -2, 0), (60, 1, 0), (90, 4, 0), (30, 1, 0)],
+    'bow': [(0, 0, 0), (-8, -1, 0), (-12, -2, 0), (0, 1, 0)],
+    'staff': [(0, 0, -1), (-10, 0, -3), (25, 1, -2), (0, 0, -1)],
+}
+THRUST_WORDS = ('spear', 'lance', 'pike', 'halberd', 'glaive', 'trishula', 'pole', 'trident')
+BOW_WORDS = ('bow', 'sling', 'legolas')
+STAFF_WORDS = ('staff', 'rod', 'scepter', 'gandalf', 'stick', 'wand')
+MARK = (255, 0, 255)
+WEAPONS = {}  # Id -> {'mask': {(x, y)}, 'pivot': (x, y), 'kind': ...}, von build() gefüllt
+
+
+def _weapon_kind(names, ranged):
+    name = ' '.join(names)
+    if any(w in name for w in BOW_WORDS):
+        return 'bow'
+    if ranged and any(w in name for w in STAFF_WORDS):
+        return 'staff'
+    if any(w in name for w in THRUST_WORDS):
+        return 'thrust'
+    return 'staff' if ranged else 'swing'
+
+
+def _marked(make):
+    """Die Puppenfigur noch einmal, die Waffenkachel magenta eingefärbt, dazu die Namen der Waffenkacheln."""
+    global tile
+    orig, names = tile, []
+
+    def marking(rel):
+        img = orig(rel)
+        if rel.startswith('player/hand_right/'):
+            names.append(rel.rsplit('/', 1)[1])
+            img = Img(img.w, img.h, [MARK + (c[3],) if c[3] else c for c in img.px])
+        return img
+    tile = marking
+    try:
+        img = make()
+    finally:
+        tile = orig
+    return img, names
+
+
+def _solid_bbox(img):
+    pts = [i for i, c in enumerate(img.px) if c[3] > 200]
+    if not pts:
+        return 0, 0, img.w, img.h
+    xs, ys = [i % img.w for i in pts], [i // img.w for i in pts]
+    return min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+
+
+def _offset(small, big):
+    """Wo liegt `small` in `big` (gleiche Pixel)? Stufenränder und Zuschnitt verschieben um ein paar Pixel."""
+    solid = [(i % small.w, i // small.w, c) for i, c in enumerate(small.px) if c[3] > 200][::3]
+    best = max(((dx, dy) for dx in range(-4, 5) for dy in range(-4, 5)),
+               key=lambda o: sum(1 for x, y, c in solid if big.get(x + o[0], y + o[1]) == c))
+    return best
+
+
+def weapon_of(make, drawn, final, ranged):
+    """Waffe der Puppenfigur `make` in `drawn` (SD-Figur oder die Puppe selbst) finden und auf `final` (fertiges
+    Bild, evtl. mit Stufenrand) umrechnen. None, wenn die Figur keine Waffenkachel hat."""
+    try:
+        marked, names = _marked(make)
+    except Exception:
+        return None
+    if not names:
+        return None
+    tx, ty, tw, th = _solid_bbox(marked)
+    fx, fy, fw, fh = _solid_bbox(drawn)
+    mask = set()
+    for y in range(fh):
+        for x in range(fw):
+            c = marked.get(tx + x * tw // fw, ty + y * th // fh)
+            if c[3] > 200 and c[:3] == MARK:
+                mask.add((fx + x, fy + y))
+    for x, y in list(mask):  # Umriss der Waffe dazu
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c = drawn.get(x + dx, y + dy)
+            if c[3] > 200 and (max(c[:3]) < 70 or (dx, dy) in ((0, 1), (0, -1))):
+                mask.add((x + dx, y + dy))
+    mask = {p for p in mask if drawn.get(*p)[3] > 200}
+    if len(mask) < 6:
+        return None
+    mask = _widen(mask, drawn, fx + fw / 2)
+    ox, oy = _offset(drawn, final)
+    mask = {(x + ox, y + oy) for x, y in mask}
+    kind = _weapon_kind(names, ranged)
+    ys = sorted({y for _, y in mask})
+    if kind == 'swing' and ys[-1] - ys[0] < fh * 0.6:
+        # Schwert: Griff zwei Pixel unter der breitesten Zeile (Parierstange) in der unteren Hälfte
+        lower = [y for y in ys if y >= (ys[0] + ys[-1]) / 2]
+        hand = min(max(lower, key=lambda r: sum(1 for p in mask if p[1] == r)) + 2, ys[-1])
+    else:  # Stab, Stange, Bogen: in Handhöhe gehalten
+        hand = min(max(fy + oy + round(fh * 0.55), ys[0]), ys[-1])
+    row = [x for x, y in mask if y == hand] or [x for x, _ in mask]
+    return {'mask': mask, 'pivot': (sum(row) / len(row), hand), 'kind': kind}
+
+
+def _widen(mask, img, center_x):
+    """SD zeichnet die Waffe oft breiter als die Vorlage. Wo zwischen Waffe und Körper eine Lücke ist, zeigt sich die
+    echte Breite: deren übliche Zugabe (zum Körper hin) gilt dann für alle Zeilen der Waffe (sie ist gerade)."""
+    rows = {}
+    for x, y in mask:
+        rows.setdefault(y, []).append(x)
+    toward = 1 if sum(x for x, _ in mask) / len(mask) < center_x else -1
+    extras = []
+    for y, xs in rows.items():
+        edge = max(xs) if toward > 0 else min(xs)
+        n = 0
+        while img.get(edge + toward * (n + 1), y)[3] > 200 and n < 4:
+            n += 1
+        if img.get(edge + toward * (n + 1), y)[3] <= 200 and n < 4:  # Lücke gefunden: echte Zugabe
+            extras.append(n)
+    if len(extras) < 3:
+        return mask
+    extra = sorted(extras)[len(extras) // 2]
+    out = set(mask)
+    for y, xs in rows.items():
+        edge = max(xs) if toward > 0 else min(xs)
+        for n in range(1, extra + 1):
+            if img.get(edge + toward * n, y)[3] > 200:
+                out.add((edge + toward * n, y))
+    return out
+
+
+def _wield(img, weapon, motion, shift):
+    """Waffe ausschneiden, um den Griff drehen (RotSprite) und verschieben. `shift`: Rand links in `img`."""
+    import math
+    import palette
+    deg, mx, my = motion
+    mask = {(x + shift, y) for x, y in weapon['mask']}
+    part, rest = Img(img.w, img.h), img.copy()
+    for x, y in mask:
+        part.set(x, y, img.get(x, y))
+        rest.set(x, y, (0, 0, 0, 0))
+    k = 4 if deg % 90 else 1
+    src = pi.scale2x(pi.scale2x(part)) if k == 4 else part
+    a = math.radians(deg)
+    ca, sa = (math.cos(a), math.sin(a)) if k == 4 else (round(math.cos(a)), round(math.sin(a)))
+    px0, py0 = (weapon['pivot'][0] + shift + 0.5) * k, (weapon['pivot'][1] + 0.5) * k
+    out = Img(img.w * k, img.h * k)
+    for oy in range(out.h):
+        for ox in range(out.w):
+            x, y = ox + 0.5 - px0 - mx * k, oy + 0.5 - py0 - my * k
+            ix, iy = int(math.floor(x * ca + y * sa + px0)), int(math.floor(-x * sa + y * ca + py0))
+            if 0 <= ix < src.w and 0 <= iy < src.h:
+                out.px[oy * out.w + ox] = src.px[iy * src.w + ix]
+    if k > 1:
+        out = palette.downscale_mode(out, img.w, img.h)
+    return pi.paste(rest, out)
 
 
 # --- Animation -------------------------------------------------------------------------
@@ -757,7 +927,7 @@ RANGED_DRAW = _seq(sway=[-1, -2, 1, 0], dx=[0, -1, 0, 0])
 BODY_FRAMES = {
     'biped': {
         'idle': _seq(breathe=[0, 1, 1, 0]),
-        'run': _seq(shear=[2, 0, -2, 0], lift=[0, 1, 0, 1]),
+        'run': _seq(stride=[2, 0, -2, 0], lift=[0, 1, 0, 1]),
         'melee': MELEE_SWING, 'ranged': RANGED_DRAW, 'death': FALL,
     },
     'quadruped': {
@@ -799,7 +969,7 @@ BODY_FRAMES = {
     },
     'colossus': {
         'idle': _seq(breathe=[0, 1, 1, 0]),
-        'run': _seq(sway=[-1, 0, 1, 0], shear=[1, 0, -1, 0]),
+        'run': _seq(sway=[-1, 0, 1, 0], stride=[1, 0, -1, 0]),
         'melee': _seq(lift=[1, 2, 0, 0], squash=[1.0, 1.04, 0.94, 1.0], dx=[0, 0, 2, 0]), 'ranged': RANGED_DRAW,
         'death': _seq(crumble=[0.15, 0.35, 0.6, 0.85], dim=DIM),
     },
@@ -831,6 +1001,7 @@ def _pose(img, f):
     wing_rows = round(h * 0.4)
     breathe, sway = f.get('breathe', 0), f.get('sway', 0)
     shear, gallop = f.get('shear', 0), f.get('gallop', 0)
+    stride = f.get('stride', 0)
     wave = f.get('wave')
     flap = f.get('flap', 0)
     crumble = f.get('crumble', 0)
@@ -852,6 +1023,10 @@ def _pose(img, f):
                     dx += round(shear * depth)
                 if gallop:  # Vorderbeine (rechts) und Hinterbeine gegenläufig
                     dx += round((gallop if x >= w // 2 else -gallop) * depth)
+                if stride:  # Beine abwechselnd: das vordere hebt sich, das andere geht zurück
+                    side = 1 if x < w / 2 else -1
+                    dx += round(stride * side * depth)
+                    dy -= 1 if stride * side > 0 else 0
             if wave:
                 amp, phase = wave
                 dy += round(amp * __import__('math').sin((x / max(w, 1)) * 6.283 + phase * 1.571))
@@ -900,10 +1075,16 @@ def _turned(body, angle_deg, squash, stretch):
     return pi.trim(out)
 
 
-def _frame(img, f):
-    """Ein Bild: Pose, dann Höhe/Breite, Drehung, Verschiebung und Deckkraft um den Fußpunkt."""
+def _frame(img, f, weapon=None):
+    """Ein Bild: Waffe bewegen, Pose, dann Höhe/Breite, Drehung, Verschiebung und Deckkraft um den Fußpunkt."""
     import math
-    body, shadow = _pose(img, f)
+    if weapon and f.get('wield'):
+        # Waffe vor der Pose bewegen (so schwingt sie mit dem Oberkörper mit), danach auf die übliche Breite
+        wide = _wield(pi.pad(img, SIDE, 0, SIDE, 0), weapon, f['wield'], SIDE)
+        body, shadow = _pose(wide, f)
+        body, shadow = (pi.crop(b, SIDE, 0, img.w + 2 * SIDE, img.h) for b in (body, shadow))
+    else:
+        body, shadow = _pose(img, f)
     w, h = body.w, body.h
     out = Img(w, h + TOP + 1)
     squash, stretch = f.get('squash', 1.0), f.get('stretch', 1.0)
@@ -942,11 +1123,15 @@ def _frame(img, f):
     return out
 
 
-def animate(img, body='biped', ranged=False):
-    """Streifen mit 16 Bildern (Stehen, Laufen, Angriff, Tod) für den Körperbau `body`."""
+def animate(img, body='biped', ranged=False, weapon=None):
+    """Streifen mit 16 Bildern (Stehen, Laufen, Angriff, Tod) für den Körperbau `body`. `weapon` (aus WEAPONS):
+    Waffenebene der Puppenfigur, im Angriff schwingt, sticht, spannt oder hebt sie sich (WIELD)."""
     frames_for = BODY_FRAMES.get(body, BODY_FRAMES['biped'])
-    plan = frames_for['idle'] + frames_for['run'] + frames_for['ranged' if ranged else 'melee'] + frames_for['death']
-    frames = [_frame(img, f) for f in plan]
+    attack = frames_for['ranged' if ranged else 'melee']
+    if weapon:
+        attack = [dict(f, wield=m) for f, m in zip(attack, WIELD[weapon['kind']])]
+    plan = frames_for['idle'] + frames_for['run'] + attack + frames_for['death']
+    frames = [_frame(img, f, weapon) for f in plan]
     strip = Img(frames[0].w * len(frames), frames[0].h)
     for i, frame in enumerate(frames):
         pi.paste(strip, frame, i * frame.w, 0)

@@ -775,7 +775,8 @@ def main():
             else:
                 body = sprite_dcss.ENEMY_BODY.get(name, 'biped')
                 ranged = name in sprite_dcss.ENEMY_RANGED
-            strip = sprite_dcss.animate(img, body, ranged)
+            key = name if folder == 'units' else f'enemies/{name}'
+            strip = sprite_dcss.animate(img, body, ranged, sprite_dcss.WEAPONS.get(key))
             pixel_image.write_png(ROOT / 'assets/sprites/anim' / folder / f'{name}.png',
                                   palette.snap(strip, strip.w // 16))
     import tiles_dcss
