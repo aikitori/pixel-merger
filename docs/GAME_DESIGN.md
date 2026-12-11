@@ -325,7 +325,13 @@ Offen:
   Hindernisse und Münze bleiben Kacheln.
   Die Ergebnisse liegen als PNG unter `tools/sd/`.
 - Oberfläche: dunkler Granit mit Stahl- oder Goldrand wie die Reiter in Dungeon Crawl, Goldhaufen als Münze.
-  Nachbearbeitung "Kerker": leicht warmes Fackellicht, dunklere Bildränder.
+  Nachbearbeitung "Kerker": Fackellicht in drei flachen, gerastert ineinander übergehenden Ringen
+  (warm in der Mitte), danach wird jedes Pixel auf die Spielpalette gezogen.
+- Eine Palette für alles (`tools/palette.py`, 64 Farben, einmal aus Screenshots abgeleitet, mit festen Farben für
+  Oberfläche, Effekte und eine Graurampe): Der Generator zieht Sprites, Streifen, Arenen, Dorf und Oberflächenbilder
+  darauf, der Shader das fertige Bild (auch Text und im Code gezeichnete Effekte). Transparenz ist binär,
+  Schatten, Leuchtränder und das Ausblenden im Tod sind mit einem 4x4-Bayer-Muster gerastert. SD-Figuren werden
+  beim Verkleinern nicht gemittelt, jede Zelle bekommt ihre häufigste Palettenfarbe.
 - Der Clonk-Stil (`generate_sprites.py --figures clonk`) und der Holz-Stil (`--classic`) sind erhalten, aber nicht
   im Spiel wählbar.
 - Einheiten, Gegner und Rezepte sind Resources (`UnitData`, `RecipeData`) unter `data/`.

@@ -757,6 +757,7 @@ def option(name, default):
 def main():
     if '--classic' in sys.argv or '--figures' in sys.argv:
         return main_raster()
+    import palette
     import pixel_image
     import sprite_dcss
     units, enemies = sprite_dcss.build()
@@ -766,18 +767,20 @@ def main():
     import content
     for folder, images in (('units', units), ('enemies', enemies)):
         for name, img in images.items():
-            pixel_image.write_png(ROOT / 'assets/sprites' / folder / f'{name}.png', img)
+            pixel_image.write_png(ROOT / 'assets/sprites' / folder / f'{name}.png', palette.snap(img))
             if folder == 'units':
                 body = content.UNIT_PROFILE[name]['body']
                 ranged = content.attack_style(name) != 'melee'
             else:
                 body = sprite_dcss.ENEMY_BODY.get(name, 'biped')
                 ranged = name in sprite_dcss.ENEMY_RANGED
+            strip = sprite_dcss.animate(img, body, ranged)
             pixel_image.write_png(ROOT / 'assets/sprites/anim' / folder / f'{name}.png',
-                                  sprite_dcss.animate(img, body, ranged))
+                                  palette.snap(strip, strip.w // 16))
     import tiles_dcss
     for name, img in tiles_dcss.build().items():
-        pixel_image.write_png(ROOT / 'assets/sprites/tiles' / f'{name}.png', img)
+        pixel_image.write_png(ROOT / 'assets/sprites/tiles' / f'{name}.png', palette.snap(img))
+    palette.write_lut(ROOT / 'assets/sprites/palette_lut.png')
     tiles_dcss.arena_dcss.write_gd(ROOT / 'scripts/arena_layouts.gd')
     print(f'{len(units)} Einheiten, {len(enemies)} Gegner, Arenen und Dorf (Dungeon Crawl) geschrieben.')
 

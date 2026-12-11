@@ -7,10 +7,14 @@ shader_type canvas_item;
 //   4 Zuckerwatte: Pastell, aufgehellte Schatten, weiche lila Konturen statt Schwarz
 //   5 Düsterwald: entsättigt, kalte Schatten, nur Rot bleibt kräftig, Vignette und Korn
 //   6 Höllenshooter: warm-schmutzige Erdtöne, harter Kontrast, wenige Farbstufen, Körnung
-//   7 Kerker: Fackellicht für die Dungeon-Crawl-Kacheln, warm in der Mitte, dunklere Ränder, sonst unverändert
+//   7 Kerker: Fackellicht für die Dungeon-Crawl-Kacheln in drei flachen Ringen (warm in der Mitte), danach
+//     jedes Pixel auf die Spielpalette (tools/palette.py) gezogen, damit Kacheln, KI-Bilder und Oberfläche
+//     dieselben Farben haben
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
 uniform int style = 0;
+// Nachschlagetabelle der Palette: 64 Stufen je Kanal, Blau in 8x8 Blöcken (tools/palette.py write_lut)
+uniform sampler2D palette_lut : filter_nearest;
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.299, 0.587, 0.114));
@@ -168,8 +172,12 @@ void fragment() {
 		o *= 1.0 - pow(abs(uv.y - 0.5) * 2.0, 3.0) * 0.35;
 	} else if (style == 7) {
 		o = pow(c, vec3(1.08)) * 1.06;
-		o *= mix(vec3(1.05, 0.98, 0.88), vec3(1.0), smoothstep(0.0, 0.25, vig));
-		o *= 1.0 - vig * 0.9;
+		// flache Lichtringe statt eines weichen Verlaufs, jeder eine Stufe dunkler; die Grenzen sind gerastert
+		// (Bayer-Muster am Bildschirm, die Kamera steht still)
+		float ring = clamp(floor(vig / 0.1 + (bayer4(pix) - 0.5) * 0.6), 0.0, 3.0);
+		o *= ring < 0.5 ? vec3(1.05, 0.98, 0.88) : vec3(1.0 - ring * 0.13);
+		ivec3 q = ivec3(clamp(floor(o * 63.0 + 0.5), 0.0, 63.0));
+		o = texelFetch(palette_lut, ivec2(q.r + 64 * (q.b % 8), q.g + 64 * (q.b / 8)), 0).rgb;
 	}
 	COLOR = vec4(clamp(o, 0.0, 1.0), 1.0);
 }

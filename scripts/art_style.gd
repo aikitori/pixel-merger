@@ -116,6 +116,7 @@ static func make_overlay() -> CanvasLayer:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/art_style.gdshader")
 	material.set_shader_parameter("style", STYLES[current]["shader"])
+	material.set_shader_parameter("palette_lut", load("res://assets/sprites/palette_lut.png"))
 	rect.material = material
 	layer.add_child(rect)
 	return layer

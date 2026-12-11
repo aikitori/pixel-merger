@@ -36,6 +36,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 import arena_dcss
 import content
+import palette
 import pixel_image as pi
 import sprite_dcss
 import tiles_dcss
@@ -255,6 +256,25 @@ def _redraw(base, prompt, seed):
 
 # --- Sprites -----------------------------------------------------------------------------
 
+def _downscale_mode(img, w, h):
+    """Verkleinern ohne Mittelwert: jede Zelle bekommt die häufigste Palettenfarbe (palette.downscale_mode),
+    sonst erfindet das Verkleinern Zwischenfarben und der Pixel-Art-Look verschwimmt."""
+    rgb = img.convert('RGB')
+    src = pi.Img(rgb.width, rgb.height, [c + (255,) for c in rgb.getdata()])
+    out = palette.downscale_mode(src, w, h)
+    small = Image.new('RGB', (w, h))
+    small.putdata([c[:3] for c in out.px])
+    return small
+
+
+def _to_palette(img):
+    """Jede Farbe auf die nächste der Spielpalette (tools/palette.py)."""
+    rgb = img.convert('RGB')
+    out = Image.new('RGB', rgb.size)
+    out.putdata([palette.nearest(c) for c in rgb.getdata()])
+    return out
+
+
 def sprite(name, seed=None):
     prompt, size, default_seed = SPRITES[name]
     return sprite_image(prompt, size, default_seed if seed is None else seed)
@@ -291,10 +311,10 @@ def sprite_image(prompt, size, seed, negative=SPRITE_NEGATIVE, template=None, or
     scale = min((bw - 2) / rgba.width, (bh - 2) / rgba.height)  # 1 Pixel Umriss je Seite
     w, h = max(1, round(rgba.width * scale)), max(1, round(rgba.height * scale))
     alpha = rgba.getchannel('A').resize((w, h), Image.BOX).point(lambda v: 255 if v > 120 else 0)
-    small = rgba.convert('RGB').resize((w, h), Image.BOX)
+    small = _downscale_mode(rgba.convert('RGB'), w, h)
     if original is not None:
         small = _match_to(small, original.convert('RGB'), FIGURE_COLOR_MATCH, alpha, original.getchannel('A'))
-    small = small.quantize(32, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE).convert('RGBA')
+    small = _to_palette(small).convert('RGBA')
     small.putalpha(alpha)
     # Dunkler Umriss wie bei den Kacheln, damit sich die Figur vom Boden abhebt
     framed = Image.new('RGBA', (w + 2, h + 2), (0, 0, 0, 0))
