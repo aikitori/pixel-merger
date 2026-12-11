@@ -767,6 +767,7 @@ def main():
     import content
     for folder, images in (('units', units), ('enemies', enemies)):
         for name, img in images.items():
+            img = pixel_image.rim_light(img)
             pixel_image.write_png(ROOT / 'assets/sprites' / folder / f'{name}.png', palette.snap(img))
             if folder == 'units':
                 body = content.UNIT_PROFILE[name]['body']

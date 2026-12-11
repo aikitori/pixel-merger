@@ -286,6 +286,10 @@ func _test_battle_order() -> void:
 	_check(Game.phase == Game.Phase.BATTLE, "Eingabe startet den Kampf")
 	_arena._spawn_timer = 99999.0
 	_arena._select(null)
+	# Im Kampf laufen die Einheiten: die anderen weit weg stellen, sonst trifft der Klick je nach Bildtakt eine davon
+	for other in _units():
+		if other != unit:
+			other.position = World.clamp_point(unit.position + Vector2(120 if unit.position.x < 320 else -120, 0))
 	await _tap(unit.center())
 	_check(_arena._selected == unit, "Linksklick wählt die Einheit")
 	await _right_click(Vector2(300, 200))

@@ -38,7 +38,7 @@ func _ready() -> void:
 	title = Label.new()
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.clip_text = true
-	title.add_theme_font_size_override("font_size", 10)
+	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	column.add_child(title)
 	var bar := ColorRect.new()
@@ -54,7 +54,7 @@ func _ready() -> void:
 	hp_text.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hp_text.add_theme_font_size_override("font_size", 8)
+	hp_text.add_theme_font_size_override("font_size", 16)
 	bar.add_child(hp_text)
 	# Erfahrungsleiste der Veteranenstufe
 	var xp_bar := ColorRect.new()
@@ -70,16 +70,15 @@ func _ready() -> void:
 	xp_text.set_anchors_preset(Control.PRESET_FULL_RECT)
 	xp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	xp_text.add_theme_font_size_override("font_size", 7)
+	xp_text.add_theme_font_size_override("font_size", 16)
 	xp_bar.add_child(xp_text)
 	stats = Label.new()
-	stats.add_theme_font_size_override("font_size", 9)
+	stats.add_theme_font_size_override("font_size", 16)
 	column.add_child(stats)
 	ability_label = Label.new()
 	ability_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ability_label.custom_minimum_size = Vector2(140, 0)
-	ability_label.add_theme_font_size_override("font_size", 8)
-	ability_label.add_theme_constant_override("line_spacing", -2)
+	ability_label.add_theme_font_size_override("font_size", 16)
 	ability_label.add_theme_color_override("font_color", Color("#d8c8a0"))
 	column.add_child(ability_label)
 

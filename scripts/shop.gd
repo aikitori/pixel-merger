@@ -5,7 +5,7 @@ extends PanelContainer
 signal unit_chosen(data: UnitData)
 
 const ICON_WIDTH := 22
-const SMALL_FONT := 10
+const SMALL_FONT := 16
 
 var _title: Label
 var _list: VBoxContainer

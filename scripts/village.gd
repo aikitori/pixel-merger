@@ -128,7 +128,7 @@ func _sign(text: String, rect: Rect2) -> Label:
 	label.size = rect.size
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_font_size_override("font_size", 16)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_stylebox_override("normal", UiTheme.sign_style())
 	return label

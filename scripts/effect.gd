@@ -94,5 +94,5 @@ func _draw() -> void:
 		&"text":
 			var font := ThemeDB.fallback_font
 			var at := Vector2(-40.0, -t * 10.0)
-			draw_string(font, at + Vector2(1, 1), _text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 9, Color(0, 0, 0, 1.0 - t))
-			draw_string(font, at, _text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 9, fade)
+			draw_string(font, at + Vector2(1, 1), _text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 16, Color(0, 0, 0, 1.0 - t))
+			draw_string(font, at, _text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 16, fade)

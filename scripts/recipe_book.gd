@@ -84,7 +84,7 @@ func _ready() -> void:
 
 	_empty_notice = Label.new()
 	_empty_notice.text = tr("Nichts gefunden.")
-	_empty_notice.add_theme_font_size_override("font_size", 11)
+	_empty_notice.add_theme_font_size_override("font_size", 16)
 	_ignore(_empty_notice)
 
 
@@ -271,7 +271,7 @@ func _build_page(pos: Vector2, left: bool) -> Dictionary:
 	var button := Button.new()
 	button.size = Vector2(76, 20)
 	button.position = Vector2(x, footer_y) if left else Vector2(x + CONTENT_SIZE.x - button.size.x, footer_y)
-	button.add_theme_font_size_override("font_size", 10)
+	button.add_theme_font_size_override("font_size", 16)
 	button.focus_mode = Control.FOCUS_NONE
 	_parchment_button(button)
 	page.add_child(button)
@@ -305,9 +305,10 @@ func _build_header() -> void:
 
 	_search = LineEdit.new()
 	_search.placeholder_text = tr("Suchen ...")
+	_search.context_menu_enabled = false  # fragt sonst die Zwischenablage ab (ohne Fenster ein Fehler)
 	_search.position = RIGHT_POS + Vector2(CONTENT_X_RIGHT, 7)
 	_search.size = Vector2(CONTENT_SIZE.x, 22)
-	_search.add_theme_font_size_override("font_size", 11)
+	_search.add_theme_font_size_override("font_size", 16)
 	_search.text_changed.connect(func(_text: String) -> void: _apply_query())
 	add_child(_search)
 
@@ -315,7 +316,7 @@ func _build_header() -> void:
 	close.text = "X"
 	close.position = Vector2(COVER.end.x - 32, COVER.position.y + 3)
 	close.size = Vector2(28, 19)
-	close.add_theme_font_size_override("font_size", 11)
+	close.add_theme_font_size_override("font_size", 16)
 	close.pressed.connect(close_book)
 	add_child(close)
 
@@ -348,7 +349,7 @@ func _build_chapter_tabs() -> void:
 		tab.text = CHAPTERS[i]
 		tab.position = Vector2(COVER.position.x + 24 + i * 112, 2)
 		tab.size = Vector2(108, 19)
-		tab.add_theme_font_size_override("font_size", 10)
+		tab.add_theme_font_size_override("font_size", 16)
 		tab.focus_mode = Control.FOCUS_NONE
 		var index := i
 		tab.pressed.connect(func() -> void: show_chapter(index))
@@ -376,8 +377,8 @@ func _style_chapter_tabs() -> void:
 func _quick_button(bundle: Dictionary) -> Button:
 	var price := Registry.bundle_price(bundle)
 	var button := Button.new()
-	button.text = tr("Schnellkauf %dg") % price
-	button.add_theme_font_size_override("font_size", 9)
+	button.text = tr("Kauf %dg") % price
+	button.add_theme_font_size_override("font_size", 16)
 	button.focus_mode = Control.FOCUS_NONE
 	_parchment_button(button)
 	for state in ["normal", "hover", "pressed", "disabled"]:
@@ -468,17 +469,21 @@ func _recipe_entry(recipe: RecipeData) -> Dictionary:
 	row.add_child(_icon(recipe.ingredient_b))
 	row.add_child(_label("=", 12, false))
 	row.add_child(_icon(recipe.result))
-	var title := _label(recipe.result.display_name, 11, false)
+	# Name und Kosten neben den Bildern, darunter Fähigkeit und Werte je eine Zeile (die Pixelschrift ist breit)
+	var heading := VBoxContainer.new()
+	heading.add_theme_constant_override("separation", 0)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+	var title := _label(recipe.result.display_name, 11)
 	title.add_theme_color_override("font_color", TITLE_COLOR)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(title)
+	heading.add_child(title)
+	heading.add_child(_label(tr("%dg · ab Runde %d") % [recipe.merge_cost, recipe.unlock_round], 9))
+	row.add_child(heading)
 	column.add_child(row)
-	var ability := "" if recipe.result.ability == &"" else "  ·  " + Abilities.label(recipe.result.ability)
-	column.add_child(_label(tr("%dg  ·  ab Runde %d%s") % [recipe.merge_cost, recipe.unlock_round, ability], 9))
+	if recipe.result.ability != &"":
+		column.add_child(_label(Abilities.label(recipe.result.ability), 9))
 	var stats_row := HBoxContainer.new()
-	var stats := _label(recipe.result.stats_text(), 9)
+	var stats := _label(recipe.result.stats_text().replace("  ", " "), 9)
 	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats_row.add_child(stats)
 	var bundle := Registry.merge_counts(Registry.base_units(recipe.ingredient_a), Registry.base_units(recipe.ingredient_b))
@@ -521,13 +526,12 @@ func _line_entry(start: UnitData) -> Dictionary:
 		var info := VBoxContainer.new()
 		info.add_theme_constant_override("separation", 0)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var ability := "" if unit.ability == &"" else "  ·  " + Abilities.label(unit.ability)
-		info.add_child(_label(tr("Stufe %d: %s%s") % [unit.level, unit.display_name, ability], 10))
-		info.add_child(_label(unit.stats_text(), 9))
+		var ability := "" if unit.ability == &"" else " · " + Abilities.label(unit.ability)
+		info.add_child(_label("%d. %s%s" % [unit.level, unit.display_name, ability], 10))
+		info.add_child(_label(unit.stats_text().replace("  ", " "), 9))
 		var last_row := HBoxContainer.new()
-		if unit.upgrade != null:
-			var upgrade := _label(tr("2x = %s (%dg, ab Rd. %d)") % [
-				unit.upgrade.display_name, unit.upgrade_cost, unit.upgrade.unlock_round], 9)
+		if unit.upgrade != null:  # die nächste Stufe steht in der Zeile darunter, hier nur Preis und Runde
+			var upgrade := _label(tr("2x: %dg, ab Rd. %d") % [unit.upgrade_cost, unit.upgrade.unlock_round], 9)
 			upgrade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			last_row.add_child(upgrade)
 		else:
@@ -561,11 +565,12 @@ func _icon(unit: UnitData) -> TextureRect:
 	return icon
 
 
-## `trim`: zu langer Text wird mit "..." gekürzt, statt die Seite zu verbreitern.
+## `trim`: zu langer Text wird mit "..." gekürzt, statt die Seite zu verbreitern. Die Pixelschrift ist nur in
+## Vielfachen von 16 scharf, `size` (bisherige Stufen) wird deshalb auf 16 oder 32 gerundet.
 func _label(text: String, size: int, trim := true) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", 16 if size < 24 else 32)
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	if trim:
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

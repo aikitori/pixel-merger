@@ -22,7 +22,9 @@ static func clear_cache() -> void:
 ## Das Theme für die ganze Oberfläche (Knöpfe, Panels, Eingabefeld, Scrollbalken, Tooltips).
 static func make() -> Theme:
 	var theme := Theme.new()
-	theme.default_font_size = 12
+	theme.default_font_size = 16
+	# Pixelschrift (assets/fonts/pixel_font.tres) bringt mit 13 px schon genug Zeilenhöhe mit
+	theme.set_constant("line_spacing", "Label", 0)
 
 	var edge := ArtStyle.ui("edge", GOLD)
 	var outline := ArtStyle.ui("outline", INK)
@@ -83,7 +85,8 @@ static func make_parchment() -> Theme:
 	theme.set_color("font_shadow_color", "Label", Color(1, 1, 1, 0.0))
 	theme.set_constant("shadow_offset_x", "Label", 0)
 	theme.set_constant("shadow_offset_y", "Label", 0)
-	theme.default_font_size = 10
+	theme.set_constant("line_spacing", "Label", 0)
+	theme.default_font_size = 16
 	return theme
 
 

@@ -167,8 +167,8 @@ tools/      Python generators
 ### Contributing
 
 Issues and pull requests are welcome. Code comments and in-game text are German; every new German string needs an
-English entry in `scripts/i18n/ui_en.gd`. The web build has no system font, so use only Latin-1 characters (no
-emoji or symbols). Tests must not depend on randomness. More notes in [CLAUDE.md](CLAUDE.md).
+English entry in `scripts/i18n/ui_en.gd`. Text uses the bundled pixel font (Latin-1 plus en dash and middle dot,
+no emoji or symbols), at size 16, 32 or 48 only. Tests must not depend on randomness. More notes in [CLAUDE.md](CLAUDE.md).
 
 ## License
 
@@ -183,3 +183,4 @@ Third-party assets:
 - Most sound effects are from [Kenney](https://kenney.nl) and the
   [512 Sound Effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style) pack by
   Juhani Junkala (CC0, see `tools/sfx_cc0/README.txt`).
+- Font: [monogram](https://datagoblin.itch.io/monogram) by datagoblin (CC0, see `assets/fonts/LICENSE.txt`).

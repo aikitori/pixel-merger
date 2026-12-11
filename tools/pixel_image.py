@@ -161,6 +161,22 @@ def scale(img, factor):
     return out
 
 
+def scale2x(img):
+    """Verdoppeln mit EPX/Scale2x: Diagonalen bleiben glatt statt treppig (Grundlage für RotSprite)."""
+    out = Img(img.w * 2, img.h * 2)
+    for y in range(img.h):
+        for x in range(img.w):
+            p = img.px[y * img.w + x]
+            a, b, c, d = img.get(x, y - 1), img.get(x + 1, y), img.get(x - 1, y), img.get(x, y + 1)
+            e1 = a if c == a and c != d and a != b else p
+            e2 = b if a == b and a != c and b != d else p
+            e3 = c if d == c and d != b and c != a else p
+            e4 = d if b == d and b != a and d != c else p
+            i = 2 * y * out.w + 2 * x
+            out.px[i], out.px[i + 1], out.px[i + out.w], out.px[i + out.w + 1] = e1, e2, e3, e4
+    return out
+
+
 def erase(img, keep):
     """Löscht Pixel, für die keep(x, y) falsch ist."""
     out = img.copy()
@@ -217,6 +233,27 @@ def outline(img, color, alpha=255, thickness=1):
                     continue
                 if any(base.get(x + dx, y + dy)[3] > 40 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     out.set(x, y, rgb + (a,))
+    return out
+
+
+def rim_light(img, strength=0.45, dark=60):
+    """Selektiver Umriss mit Licht von oben links: dunkle Randpixel, die nach oben oder links ins Leere zeigen,
+    werden zur aufgehellten Farbe des Pixels dahinter (unten rechts). Die Schattenseite bleibt dunkel.
+    Halbtransparente Pixel (Schatten, Leuchten) zählen als leer."""
+    def empty(x, y):
+        return img.get(x, y)[3] < 200
+
+    out = img.copy()
+    for y in range(img.h):
+        for x in range(img.w):
+            c = img.px[y * img.w + x]
+            if c[3] < 200 or max(c[:3]) > dark or not (empty(x - 1, y) or empty(x, y - 1)):
+                continue
+            inner = next((img.get(x + dx, y + dy) for dx, dy in ((1, 1), (1, 0), (0, 1), (2, 2))
+                          if not empty(x + dx, y + dy) and max(img.get(x + dx, y + dy)[:3]) > dark), None)
+            if inner is None:
+                continue
+            out.px[y * img.w + x] = tuple(round(v + (255 - v) * strength) for v in inner[:3]) + (255,)
     return out
 
 

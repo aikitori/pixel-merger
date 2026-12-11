@@ -71,14 +71,14 @@ func _row(entry: Dictionary) -> Control:
 	info.add_child(name)
 	var text := Label.new()
 	text.text = tr(entry["text"])
-	text.add_theme_font_size_override("font_size", 9)
+	text.add_theme_font_size_override("font_size", 16)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.x = 10.0
 	info.add_child(text)
 	row.add_child(info)
 	var progress := Label.new()
 	progress.text = tr("geschafft") if done else "%d / %d" % [Achievements.progress.get(entry["id"], 0), entry["goal"]]
-	progress.add_theme_font_size_override("font_size", 10)
+	progress.add_theme_font_size_override("font_size", 16)
 	progress.add_theme_color_override("font_color", Color("#9be66e") if done else Color("#b8a58a"))
 	row.add_child(progress)
 	row.modulate.a = 1.0 if done else 0.75

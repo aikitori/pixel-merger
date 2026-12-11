@@ -26,7 +26,7 @@ func _ready() -> void:
 	_title.size = Vector2(200, 36)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 26)
+	_title.add_theme_font_size_override("font_size", 32)
 	_title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	add_child(_title)
 	var board := PanelContainer.new()
@@ -45,7 +45,7 @@ func _ready() -> void:
 	board.add_child(column)
 	var heading := Label.new()
 	heading.text = tr("Steuerung")
-	heading.add_theme_font_size_override("font_size", 11)
+	heading.add_theme_font_size_override("font_size", 16)
 	heading.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	column.add_child(heading)
 	_help = GridContainer.new()
@@ -57,7 +57,7 @@ func _ready() -> void:
 	_note.position = Vector2(120, 292)
 	_note.size = Vector2(400, 14)
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_note.add_theme_font_size_override("font_size", 9)
+	_note.add_theme_font_size_override("font_size", 16)
 	_note.add_theme_color_override("font_color", Color("#d8c8a0"))
 	add_child(_note)
 	var resume := Button.new()
@@ -108,12 +108,12 @@ func _fill_help() -> void:
 	for line: Array in PlayerInput.help():
 		var key := Label.new()
 		key.text = line[0]
-		key.add_theme_font_size_override("font_size", 9)
+		key.add_theme_font_size_override("font_size", 16)
 		key.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 		_help.add_child(key)
 		var text := Label.new()
 		text.text = line[1]
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.custom_minimum_size = Vector2(350, 0)
-		text.add_theme_font_size_override("font_size", 9)
+		text.add_theme_font_size_override("font_size", 16)
 		_help.add_child(text)

@@ -332,6 +332,26 @@ Offen:
   darauf, der Shader das fertige Bild (auch Text und im Code gezeichnete Effekte). Transparenz ist binär,
   Schatten, Leuchtränder und das Ausblenden im Tod sind mit einem 4x4-Bayer-Muster gerastert. SD-Figuren werden
   beim Verkleinern nicht gemittelt, jede Zelle bekommt ihre häufigste Palettenfarbe.
+- Licht von oben links: Jede Figur hat auf dieser Seite einen hellen Rand statt des dunklen Umrisses
+  (`pixel_image.rim_light`), die Schattenseite bleibt dunkel umrandet. So heben sich auch dunkle Figuren vom Boden ab.
+- Sterben ohne Ausblenden und ohne freie Drehung: Zweibeiner kippen über 45° (RotSprite: Scale2x, drehen, je Zelle
+  die häufigste Farbe) auf 90° und liegen dann, alle Körperbauten werden in vier Stufen dunkler bis zur Silhouette.
+- Schrift: monogram (CC0) als Pixelschrift, nur in 16, 32 und 48 (ganzzahlige Vielfache), keine Kantenglättung.
+
+### Vorgaben für neue Grafik (als Zahlen)
+
+| Vorgabe | Wert |
+|---|---|
+| Bild | 640x360, nur ganzzahlig skaliert, Pixel-Snap an |
+| Kacheln | 32x32 (Dungeon Crawl) |
+| Figuren | 32 bis 50 px hoch, Kombinationen und Bosse bis 72 px |
+| Farben | die 64 aus `tools/palette.py`, nichts anderes (der Shader zieht sonst um) |
+| Licht | von oben links: heller Rand oben/links, dunkler Umriss unten/rechts |
+| Transparenz | nur ganz oder gar nicht; Schatten und Leuchten als 4x4-Bayer-Raster |
+| Animation | 16 Bilder je Figur (4 Stehen, 4 Laufen, 4 Angriff, 4 Tod), keine Drehung außer 90° oder RotSprite-45° |
+| Schrift | monogram in 16 (Text), 32 (Überschrift), 48 (Titel) |
+| Licht im Bild | drei flache Ringe, Grenzen gerastert |
+| Vermeiden | Alpha-Ausblenden, freie Drehung, weiche Verläufe, Text in Bildern, Systemschrift |
 - Der Clonk-Stil (`generate_sprites.py --figures clonk`) und der Holz-Stil (`--classic`) sind erhalten, aber nicht
   im Spiel wählbar.
 - Einheiten, Gegner und Rezepte sind Resources (`UnitData`, `RecipeData`) unter `data/`.

@@ -119,7 +119,7 @@ func _build_title() -> void:
 	title.position = Vector2(0, 18)
 	title.size = Vector2(640, 52)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 44)
+	title.add_theme_font_size_override("font_size", 48)
 	title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	title.add_theme_color_override("font_shadow_color", Color("#24123a"))
 	title.add_theme_constant_override("shadow_offset_x", 3)
@@ -131,7 +131,7 @@ func _build_title() -> void:
 	subtitle.position = Vector2(0, 72)
 	subtitle.size = Vector2(640, 20)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.add_theme_font_size_override("font_size", 16)
 	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(subtitle)
 
@@ -177,7 +177,7 @@ func _build_buttons() -> void:
 	version.text = tr("Version %s") % ProjectSettings.get_setting("application/config/version", "?")
 	version.position = Vector2(8, 340)
 	version.size = Vector2(200, 16)
-	version.add_theme_font_size_override("font_size", 10)
+	version.add_theme_font_size_override("font_size", 16)
 	version.modulate.a = 0.8
 	version.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(version)
@@ -187,7 +187,7 @@ func _build_buttons() -> void:
 		record.position = Vector2(432, 340)
 		record.size = Vector2(200, 16)
 		record.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		record.add_theme_font_size_override("font_size", 10)
+		record.add_theme_font_size_override("font_size", 16)
 		record.modulate.a = 0.8
 		record.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(record)
@@ -198,7 +198,7 @@ func _menu_button(text: String, y: float) -> Button:
 	button.text = tr(text)
 	button.position = Vector2(220, y)
 	button.size = Vector2(200, 34)
-	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_font_size_override("font_size", 16)
 	add_child(button)
 	return button
 

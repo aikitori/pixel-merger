@@ -27,7 +27,7 @@ func _ready() -> void:
 	_title.size = Vector2(400, 24)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 14)
+	_title.add_theme_font_size_override("font_size", 16)
 	_title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	_title.add_theme_stylebox_override("normal", UiTheme.sign_style())
 	add_child(_title)
@@ -70,7 +70,7 @@ func _card(offer: Dictionary) -> Control:
 	var title := Label.new()
 	title.text = offer["title"]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	column.add_child(title)
 	var icon := TextureRect.new()
@@ -85,7 +85,7 @@ func _card(offer: Dictionary) -> Control:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(CARD_SIZE.x - 14, 0)
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_size_override("font_size", 10)
+	text.add_theme_font_size_override("font_size", 16)
 	column.add_child(text)
 	var button := Button.new()
 	var cost: int = offer["cost"]

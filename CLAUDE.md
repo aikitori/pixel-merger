@@ -13,12 +13,12 @@ Einheiten, Sprites, Sounds und Namen kommen aus Python-Skripten (nur Standardbib
 | `tools/content.py` | Linien, Kombinationen, Fähigkeiten, Eigenart (`LINE_PROFILE`, `COMBO_SIGNATURE`, die inhaltliche Wahrheit) |
 | `tools/generate_data.py` | `data/*.tres` (Einheiten, Rezepte, Gegner und Bosse aus den Tabellen `ENEMIES`/`BOSSES`), `scripts/i18n/names_en.gd` |
 | `tools/generate_sprites.py` | Schreibt Sprites, Animationsstreifen (`assets/sprites/anim/`), Arena, Dorf und Oberflächenbilder (`assets/sprites/tiles/`) |
-| `tools/sprite_dcss.py` | Zuordnung Einheit/Gegner zu Dungeon-Crawl-Kachel oder Puppenfigur, eigenes Pferd und Ei, 16 Animationsbilder je nach Körperbau (`BODY_FRAMES`) |
+| `tools/sprite_dcss.py` | Zuordnung Einheit/Gegner zu Dungeon-Crawl-Kachel oder Puppenfigur, eigenes Pferd und Ei, 16 Animationsbilder je nach Körperbau (`BODY_FRAMES`; Drehen nur um 90° exakt oder 45° per RotSprite, Sterben wird dunkler statt durchsichtig) |
 | `tools/arena_dcss.py` | Arenen (Kreuz in fünf Stilen, Bossarenen) und ihre Grundrisse `LAYOUTS`; schreibt `scripts/arena_layouts.gd`. Nimmt die SD-Texturen (`SD_TEXTURES`) und gemalten Bossarenen aus `tools/sd/`, wenn vorhanden |
 | `tools/tiles_dcss.py` | Dorf, Hindernisse, Knöpfe und Leisten aus Kacheln (Maße passend zu `village.gd`), holt die Arenen aus `arena_dcss.py` |
 | `tools/sd/` | Mit Stable Diffusion erzeugte Arena-Texturen (`textures/`), Bossarenen (`arenas/`), Dorf (`village.png`), Boss-Sprites (`sprites/`, Pixel-Art-LoRA und freigestellt; `sprite_dcss.sd_sprite`) und die übrigen Figuren (`sprites/units/`, `sprites/enemies/`, die Kachelfigur als img2img-Vorlage, Kombinationen ein Bild für alle Stufen; `sprite_dcss.sd_figure`, Auswahl in `FIGURES`). Neu erzeugt sie `tools/import_sd.py textures\|bosses\|village\|sprites\|figures` (einmalig, braucht Pillow und ComfyUI, Adresse in `COMFYUI`). Nicht exakt reproduzierbar: mit `--seeds` Varianten erzeugen (`tools/sd/candidates/`, nicht im Repo), ansehen, Seed in die Tabelle eintragen. Grundriss einer Bossarena geändert: Bossarenen neu erzeugen |
 | `tools/palette.py` | Spielpalette (`PALETTE`, 64 Farben): `snap` (Generator, binäre Transparenz mit Bayer-Raster), `downscale_mode` (SD-Import), Nachschlagetabelle `assets/sprites/palette_lut.png` für den Kerker-Shader. Neu ableiten: `palette.py derive <screenshots>` |
-| `tools/pixel_image.py` | PNG lesen und schreiben, Bilder zusammensetzen (nur Standardbibliothek) |
+| `tools/pixel_image.py` | PNG lesen und schreiben, Bilder zusammensetzen, `scale2x` (für RotSprite), `rim_light` (heller Rand oben links, im Generator auf jede Figur) (nur Standardbibliothek) |
 | `tools/dcss/` | Verwendete Kacheln aus Dungeon Crawl Stone Soup (CC0). Neue Kacheln holt `tools/import_dcss.py <Paketordner>` (einmalig, braucht Pillow) |
 | `tools/sprite_kits.py`, `tools/sprite_clonk.py`, `tools/sprite_styles.py` | Früherer Clonk-Stil (`generate_sprites.py --figures clonk`, `--classic`); nutzt noch `generate_icon.py` |
 | `tools/generate_logo.py` | Titel-Logo `assets/logo/logo_doom.png` |
@@ -46,7 +46,7 @@ Nach Änderungen: `python3 tools/generate_data.py` und/oder `python3 tools/gener
 
 ## Fallstricke
 
-- **Browser hat keine Systemschrift.** Nur Zeichen aus Latein-1 plus Gedankenstrich und Mittelpunkt verwenden. Keine Symbole wie ★, ✕, ▼, Pfeile oder Emoji (erscheinen dort als Kästchen). Auf Android und Desktop fällt es nicht auf.
+- **Pixelschrift** monogram (`assets/fonts/pixel_font.tres`, CC0, als Projektschrift ohne Kantenglättung): nur in Größe 16, 32 oder 48 scharf, andere Größen erzeugen ungleich große Pixel. Zeilenhöhe 13 px, Zeichen 6 px breit (alle gleich), längere Texte also früh auf Platz prüfen (Screenshots auf Deutsch, `SHOT_LANG=de`). Nur Zeichen aus Latein-1 plus Gedankenstrich und Mittelpunkt, keine Symbole wie ★, ✕, ▼, Pfeile oder Emoji (die Schrift hat sie nicht, im Browser gibt es keine Ersatzschrift).
 - **Web-Export ohne Threads** (läuft auf GitHub Pages). Beenden-Knopf ist im Browser ausgeblendet, Vollbild nur außerhalb von Android.
 - **Headless-Läufe** bleiben Deutsch und speichern weder Erfolge noch Fortschritt noch den Lauf (`RunSave.enabled`).
 - Dev-Tests setzen oft Positionen und Gold selbst. Startfiguren und Gegner sind zufällig verteilt: Tests dürfen nicht von Zufall abhängen (die CI war deshalb schon zweimal rot).

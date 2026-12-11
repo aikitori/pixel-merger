@@ -46,12 +46,12 @@ func _ready() -> void:
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(144, 0)
-	_text.add_theme_font_size_override("font_size", 10)
+	_text.add_theme_font_size_override("font_size", 16)
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_text)
 	var skip := Button.new()
 	skip.text = tr("Ausblenden")
-	skip.add_theme_font_size_override("font_size", 9)
+	skip.add_theme_font_size_override("font_size", 16)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_END
 	skip.pressed.connect(finish)
 	box.add_child(skip)

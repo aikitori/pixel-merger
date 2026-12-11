@@ -19,10 +19,10 @@ func _ready() -> void:
 	add_child(board)
 	_title = _add_label(board, Rect2(0, 14, 260, 56), HORIZONTAL_ALIGNMENT_CENTER)
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 18)
+	_title.add_theme_font_size_override("font_size", 16)
 	_title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	_stats = _add_label(board, Rect2(20, 76, 220, 90), HORIZONTAL_ALIGNMENT_LEFT)
-	_stats.add_theme_font_size_override("font_size", 11)
+	_stats.add_theme_font_size_override("font_size", 16)
 	var again := Button.new()
 	again.text = tr("Neustart")
 	again.position = Vector2(30, 174)

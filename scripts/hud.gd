@@ -65,6 +65,8 @@ var _hint_title: Label
 var _hint_rows: Array[Dictionary] = []
 var _hint_more: Label
 const HINT_ROWS := 4
+const HINT_HEAD := 34.0  # Überschrift, "+ weitere" und Rand des Rezept-Hinweises
+const HINT_ROW := 27.0  # eine Rezeptzeile (zwei Textzeilen)
 var _hint_count := 0
 var _hint_total := 0
 var _hint_shown := -1
@@ -90,14 +92,16 @@ func _ready() -> void:
 	coin.position = Vector2(88, 6)
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(coin)
-	_gold_label = _add_label(root, Rect2(102, 3, 60, 18), HORIZONTAL_ALIGNMENT_LEFT)
+	# Zahl rechts neben der Münze (Dungeon-Crawl-Goldhaufen ist 26 px breit, die gezeichnete Münze schmaler)
+	_gold_label = _add_label(root, Rect2(coin.position.x + coin.texture.get_width() + 3, 3, 50, 18), HORIZONTAL_ALIGNMENT_LEFT)
 	_gold_label.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	_phase_label = _add_label(root, Rect2(166, 3, 68, 18), HORIZONTAL_ALIGNMENT_LEFT)
 	# Info zur Einheit unter dem Finger: zweizeilig in der unteren Leiste zwischen den Knöpfen.
 	_info = _add_label(root, Rect2(178, 322, 336, 36), HORIZONTAL_ALIGNMENT_CENTER)
 	_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_info.add_theme_font_size_override("font_size", 10)
-	_info.add_theme_constant_override("line_spacing", -2)
+	_info.add_theme_font_size_override("font_size", 16)
+	_info.clip_text = true
+	_info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_toast = _add_label(root, Rect2(120, 292, 400, 22), HORIZONTAL_ALIGNMENT_CENTER)
 	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast.add_theme_stylebox_override("normal", UiTheme.sign_style())
@@ -147,7 +151,7 @@ func _ready() -> void:
 	_ability_button.disabled = true
 	_ability_button.position = Vector2(520, 326)
 	_ability_button.size = Vector2(114, 28)
-	_ability_button.add_theme_font_size_override("font_size", 11)
+	_ability_button.add_theme_font_size_override("font_size", 16)
 	_ability_button.pressed.connect(func() -> void: ability_pressed.emit())
 	root.add_child(_ability_button)
 
@@ -164,7 +168,7 @@ func _ready() -> void:
 	_pause_button.tooltip_text = tr("Menü, Pause und Steuerung (Esc, Leertaste)")
 	_pause_button.position = Vector2(236, 2)
 	_pause_button.size = Vector2(52, 20)
-	_pause_button.add_theme_font_size_override("font_size", 10)
+	_pause_button.add_theme_font_size_override("font_size", 16)
 	_pause_button.pressed.connect(open_menu)
 	root.add_child(_pause_button)
 
@@ -173,7 +177,7 @@ func _ready() -> void:
 		_fullscreen_button.text = Fullscreen.label()
 		_fullscreen_button.position = Vector2(292, 2)
 		_fullscreen_button.size = Vector2(66, 20)
-		_fullscreen_button.add_theme_font_size_override("font_size", 10)
+		_fullscreen_button.add_theme_font_size_override("font_size", 16)
 		_fullscreen_button.pressed.connect(func() -> void:
 			Fullscreen.toggle()
 			# Der Browser meldet den neuen Modus erst einen Moment später
@@ -186,7 +190,7 @@ func _ready() -> void:
 	_achievements_button.text = tr("Erfolge")
 	_achievements_button.position = Vector2(362, 2)
 	_achievements_button.size = Vector2(92, 20)
-	_achievements_button.add_theme_font_size_override("font_size", 10)
+	_achievements_button.add_theme_font_size_override("font_size", 16)
 	_achievements_button.pressed.connect(func() -> void:
 		if _achievements.visible:
 			_achievements.close_panel()
@@ -197,7 +201,7 @@ func _ready() -> void:
 	_auto_button = Button.new()
 	_auto_button.position = Vector2(458, 2)
 	_auto_button.size = Vector2(112, 20)
-	_auto_button.add_theme_font_size_override("font_size", 10)
+	_auto_button.add_theme_font_size_override("font_size", 16)
 	_auto_button.pressed.connect(func() -> void:
 		Game.auto_abilities = not Game.auto_abilities
 		_refresh())
@@ -206,7 +210,7 @@ func _ready() -> void:
 	_sound_button = Button.new()
 	_sound_button.position = Vector2(574, 2)
 	_sound_button.size = Vector2(62, 20)
-	_sound_button.add_theme_font_size_override("font_size", 10)
+	_sound_button.add_theme_font_size_override("font_size", 16)
 	_sound_button.pressed.connect(Sound.cycle_mode)
 	root.add_child(_sound_button)
 	Sound.muted_changed.connect(func(_muted: bool) -> void: _refresh())
@@ -227,7 +231,7 @@ func _ready() -> void:
 	_merge_all_button.position = Vector2(520, 294)
 	_merge_all_button.size = Vector2(114, 26)
 	_merge_all_button.visible = false
-	_merge_all_button.add_theme_font_size_override("font_size", 10)
+	_merge_all_button.add_theme_font_size_override("font_size", 16)
 	_merge_all_button.tooltip_text = tr("Verbindet je zwei gleiche Einheiten zur nächsten Stufe, niedrigste Stufe zuerst (V)")
 	_merge_all_button.pressed.connect(func() -> void: merge_all_pressed.emit())
 	root.add_child(_merge_all_button)
@@ -343,8 +347,8 @@ func set_ability_unit(unit: Combatant, selection: Array[Combatant] = []) -> void
 ## Rechts neben dem Feld: die beiden Zutaten und das Ergebnis mit Bild, Werten und Fähigkeit.
 func _build_merge_panel(root: Control) -> void:
 	_merge_panel = PanelContainer.new()
-	_merge_panel.position = Vector2(474, 28)
-	_merge_panel.size = Vector2(162, 10)
+	_merge_panel.position = Vector2(436, 28)
+	_merge_panel.size = Vector2(200, 10)
 	_merge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_merge_panel.visible = false
 	var style := UiTheme.sign_style()
@@ -364,7 +368,7 @@ func _build_merge_panel(root: Control) -> void:
 			var sign := Label.new()
 			sign.text = "+" if index == 1 else "="
 			sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			sign.add_theme_font_size_override("font_size", 10)
+			sign.add_theme_font_size_override("font_size", 16)
 			sign.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 			column.add_child(sign)
 		var head := HBoxContainer.new()
@@ -376,30 +380,29 @@ func _build_merge_panel(root: Control) -> void:
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		head.add_child(icon)
 		var names := VBoxContainer.new()
-		names.add_theme_constant_override("separation", -2)
+		names.add_theme_constant_override("separation", 0)
 		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var title := Label.new()
 		title.clip_text = true
-		title.add_theme_font_size_override("font_size", 10)
+		title.add_theme_font_size_override("font_size", 16)
 		title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT if index == 2 else UiTheme.CREAM)
 		var stats := Label.new()
 		stats.clip_text = true
-		stats.add_theme_font_size_override("font_size", 8)
+		stats.add_theme_font_size_override("font_size", 16)
 		names.add_child(title)
 		names.add_child(stats)
 		head.add_child(names)
 		column.add_child(head)
 		var ability := Label.new()
 		ability.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ability.custom_minimum_size = Vector2(150, 0)
-		ability.add_theme_font_size_override("font_size", 8)
-		ability.add_theme_constant_override("line_spacing", -2)
+		ability.custom_minimum_size = Vector2(188, 0)
+		ability.add_theme_font_size_override("font_size", 16)
 		ability.add_theme_color_override("font_color", Color("#d8c8a0"))
 		column.add_child(ability)
 		_merge_cards.append({"icon": icon, "title": title, "stats": stats, "ability": ability})
 	_merge_cost = Label.new()
 	_merge_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_merge_cost.add_theme_font_size_override("font_size", 10)
+	_merge_cost.add_theme_font_size_override("font_size", 16)
 	column.add_child(_merge_cost)
 
 
@@ -431,8 +434,26 @@ func show_merge_preview(a: UnitData, b: UnitData, result: UnitData, cost_text: S
 			card["ability"].visible = false
 	_merge_cost.text = cost_text
 	_merge_cost.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45) if warning else UiTheme.GOLD_LIGHT)
-	_merge_panel.size = Vector2(162, 10)
+	# Reicht der Platz bis zur unteren Leiste nicht, entfallen die Fähigkeitstexte der Zutaten
+	# (sie stehen auf ihren eigenen Karten), das Ergebnis behält seinen.
+	if _merge_panel.position.y + _merge_height() > 318.0:
+		for index in 2:
+			_merge_cards[index]["ability"].visible = false
+	_merge_panel.size = Vector2(200, 10)
 	_merge_panel.visible = true
+
+
+## Geschätzte Höhe des Verbinden-Panels aus den Texten (das Layout steht erst im nächsten Bild).
+func _merge_height() -> float:
+	var font: Font = _merge_cost.get_theme_font("font")
+	var line := font.get_height(16)
+	var height := 10.0 + 3.0 * 26.0 + 3.0 * line  # Rand, drei Köpfe, "+", "=", Kosten
+	for card: Dictionary in _merge_cards:
+		var label: Label = card["ability"]
+		if label.visible:
+			height += font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+					label.custom_minimum_size.x, 16).y
+	return height
 
 
 func hide_merge_preview() -> void:
@@ -461,7 +482,7 @@ func _build_group_buttons(root: Control) -> void:
 	_all_button.text = tr("Alle")
 	_all_button.tooltip_text = tr("Alle wählen oder Auswahl aufheben (Strg+A, Esc)")
 	_all_button.custom_minimum_size = Vector2(40, 28)
-	_all_button.add_theme_font_size_override("font_size", 10)
+	_all_button.add_theme_font_size_override("font_size", 16)
 	_all_button.pressed.connect(func() -> void: select_all_pressed.emit())
 	_group_box.add_child(_all_button)
 	_multi_button = Button.new()
@@ -469,7 +490,7 @@ func _build_group_buttons(root: Control) -> void:
 	_multi_button.tooltip_text = tr("Antippen fügt hinzu oder nimmt heraus (wie Umschalt+Klick)")
 	_multi_button.toggle_mode = true
 	_multi_button.custom_minimum_size = Vector2(72, 28)
-	_multi_button.add_theme_font_size_override("font_size", 10)
+	_multi_button.add_theme_font_size_override("font_size", 16)
 	_multi_button.toggled.connect(func(on: bool) -> void:
 		_multi_button.text = tr("Mehrfach: an") if on else tr("Mehrfach")
 		multi_toggled.emit(on))
@@ -481,7 +502,7 @@ func _build_group_buttons(root: Control) -> void:
 	_return_button.position = Vector2(176, 326)
 	_return_button.size = Vector2(116, 28)
 	_return_button.disabled = true
-	_return_button.add_theme_font_size_override("font_size", 10)
+	_return_button.add_theme_font_size_override("font_size", 16)
 	_return_button.pressed.connect(func() -> void: return_pressed.emit())
 	root.add_child(_return_button)
 
@@ -525,7 +546,7 @@ func _build_hint_panel(root: Control) -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_panel.add_child(column)
 	_hint_title = Label.new()
-	_hint_title.add_theme_font_size_override("font_size", 9)
+	_hint_title.add_theme_font_size_override("font_size", 16)
 	_hint_title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	column.add_child(_hint_title)
 	for index in HINT_ROWS:
@@ -541,19 +562,19 @@ func _build_hint_panel(root: Control) -> void:
 			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		var plus := Label.new()
 		plus.text = "+"
-		plus.add_theme_font_size_override("font_size", 9)
+		plus.add_theme_font_size_override("font_size", 16)
 		var equals := Label.new()
 		equals.text = "="
-		equals.add_theme_font_size_override("font_size", 9)
+		equals.add_theme_font_size_override("font_size", 16)
 		var texts := VBoxContainer.new()
-		texts.add_theme_constant_override("separation", -3)
+		texts.add_theme_constant_override("separation", 0)
 		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var title := Label.new()
 		title.clip_text = true
-		title.add_theme_font_size_override("font_size", 9)
+		title.add_theme_font_size_override("font_size", 16)
 		var info := Label.new()
 		info.clip_text = true
-		info.add_theme_font_size_override("font_size", 8)
+		info.add_theme_font_size_override("font_size", 16)
 		texts.add_child(title)
 		texts.add_child(info)
 		for node in [plus, partner, equals, result, texts]:
@@ -561,7 +582,7 @@ func _build_hint_panel(root: Control) -> void:
 		column.add_child(row)
 		_hint_rows.append({"row": row, "partner": partner, "result": result, "title": title, "info": info})
 	_hint_more = Label.new()
-	_hint_more.add_theme_font_size_override("font_size", 8)
+	_hint_more.add_theme_font_size_override("font_size", 16)
 	_hint_more.add_theme_color_override("font_color", Color("#d8c8a0"))
 	column.add_child(_hint_more)
 
@@ -602,13 +623,17 @@ func _fit_hints() -> void:
 	if not _hint_panel.visible:
 		return
 	var top := 184.0
+	var left := 4.0
 	if _card.visible:
 		top = maxf(top, _card.position.y + _card.size.y + 3.0)
-	var shown := mini(_hint_count, clampi(int((318.0 - top - 26.0) / 23.0), 1, HINT_ROWS))
-	if is_equal_approx(_hint_panel.position.y, top) and shown == _hint_shown:
+		if 318.0 - top < HINT_HEAD + HINT_ROW:  # nicht einmal eine Zeile passt darunter: neben die Karte
+			top = _card.position.y
+			left = _card.position.x + _card.size.x + 3.0
+	var shown := mini(_hint_count, clampi(int((318.0 - top - HINT_HEAD) / HINT_ROW), 1, HINT_ROWS))
+	if _hint_panel.position.is_equal_approx(Vector2(left, top)) and shown == _hint_shown:
 		return
 	_hint_shown = shown
-	_hint_panel.position.y = top
+	_hint_panel.position = Vector2(left, top)
 	for index in HINT_ROWS:
 		_hint_rows[index]["row"].visible = index < shown
 	_hint_more.visible = _hint_total > shown
@@ -858,19 +883,19 @@ func _build_modifier_sign(root: Control) -> void:
 	_modifier_sign.add_theme_stylebox_override("panel", style)
 	root.add_child(_modifier_sign)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", -3)
+	column.add_theme_constant_override("separation", 0)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_modifier_sign.add_child(column)
 	_modifier_title = Label.new()
 	_modifier_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_modifier_title.add_theme_font_size_override("font_size", 11)
+	_modifier_title.add_theme_font_size_override("font_size", 16)
 	_modifier_title.add_theme_color_override("font_color", UiTheme.GOLD_LIGHT)
 	column.add_child(_modifier_title)
 	_modifier_text = Label.new()
 	_modifier_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_modifier_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_modifier_text.custom_minimum_size = Vector2(270, 0)
-	_modifier_text.add_theme_font_size_override("font_size", 9)
+	_modifier_text.add_theme_font_size_override("font_size", 16)
 	column.add_child(_modifier_text)
 	Game.modifier_changed.connect(func(_id: StringName) -> void: _refresh_modifier_sign())
 	_refresh_modifier_sign()
@@ -922,7 +947,7 @@ func _build_banner_and_boss_bar(root: Control) -> void:
 	_boss_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_bar.add_child(_boss_fill)
 	_boss_name = _add_label(_boss_bar, Rect2(0, -1, 300, 14), HORIZONTAL_ALIGNMENT_CENTER)
-	_boss_name.add_theme_font_size_override("font_size", 9)
+	_boss_name.add_theme_font_size_override("font_size", 16)
 
 
 ## Leiste für den Boss der Runde (null = ausblenden).

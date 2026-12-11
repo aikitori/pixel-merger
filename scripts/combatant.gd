@@ -1400,12 +1400,14 @@ func _draw() -> void:
 func _draw_veteran_badge(at: Vector2) -> void:
 	var tint := Color("#c98a4b") if veteran_level < VETERAN_ABILITY_LEVEL else \
 			(Color("#dfe6f2") if veteran_level < VETERAN_MAX else Color("#ffd91f"))
-	var box := Rect2(at - Vector2(4, 5), Vector2(9, 8))
+	# Pixelschrift: Ziffern 5 px breit mit 1 px Abstand, das Kästchen wächst mit der Stellenzahl
+	var width := 6.0 * str(veteran_level).length() + 2.0
+	var box := Rect2(at - Vector2(roundf(width / 2.0), 5), Vector2(width, 8))
 	draw_rect(box.grow(1.0), Color("#24123a"))
 	draw_rect(box, tint)
 	var font := ThemeDB.fallback_font
-	draw_string(font, at + Vector2(-3.5 if veteran_level < 10 else -4.5, 2), str(veteran_level),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color("#24123a"))
+	draw_string(font, Vector2(box.position.x + 1.0, at.y + 2.0), str(veteran_level),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#24123a"))
 
 
 ## Nahkampf sichtbar machen, je nach Angriffsform (siehe AttackKinds): Schwert, Axt, Keule, Krallen,

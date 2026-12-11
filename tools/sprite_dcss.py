@@ -727,7 +727,8 @@ def build():
 # wabern. Alles wird aus der Einzelkachel abgeleitet (der Schatten am Boden bleibt liegen).
 # Werte je Bild: lift (hoch), dx (vor), breathe (Oberkörper tiefer), sway (Oberkörper vor), shear (Beine
 # schräg, Vierbeiner: Vorder- und Hinterbeine gegenläufig), wave (Schlange), flap (Flügel angelegt),
-# squash/stretch (Höhe/Breite), rotate (Grad, Fallen), alpha, crumble (Anteil zerbröselt).
+# squash/stretch (Höhe/Breite), rotate (Grad, Fallen; 90° direkt, sonst RotSprite), dim (Palettenstufen dunkler),
+# alpha (wird beim Einrasten gerastert, palette.snap), crumble (Anteil zerbröselt).
 
 ANIM_FRAMES = 16
 TOP = 8          # Platz nach oben für Sprünge und Flügelschläge
@@ -744,8 +745,10 @@ def _seq(**lists):
     return [{k: v[i] for k, v in lists.items()} for i in range(4)]
 
 
-FALL = _seq(rotate=[-15, -40, -62, -72], squash=[1.0, 0.95, 0.85, 0.8], alpha=[1, 1, 0.75, 0.4])
-COLLAPSE = _seq(squash=[0.85, 0.65, 0.45, 0.3], stretch=[1.05, 1.1, 1.15, 1.2], alpha=[1, 1, 0.8, 0.5])
+# Sterben ohne Ausblenden: stufenweise dunkler bis zur Silhouette (gerastertes Ausblenden wirkt wie ein Gitter)
+DIM = [0, 1, 2, 3]
+FALL = _seq(rotate=[0, -45, -90, -90], squash=[0.92, 0.9, 0.75, 0.75], dim=DIM)
+COLLAPSE = _seq(squash=[0.85, 0.65, 0.45, 0.3], stretch=[1.05, 1.1, 1.15, 1.2], dim=DIM)
 DISSOLVE = _seq(squash=[0.85, 0.6, 0.38, 0.18], stretch=[0.85, 0.6, 0.38, 0.18], alpha=[0.9, 0.7, 0.5, 0.3],
                 lift=[2, 3, 4, 5])
 MELEE_SWING = _seq(sway=[-1, 3, 2, 0], dx=[-1, 1, 1, 0])
@@ -772,13 +775,13 @@ BODY_FRAMES = {
         'run': _seq(wave=[(2, 0), (2, 1), (2, 2), (2, 3)]),
         'melee': _seq(stretch=[0.95, 1.15, 1.1, 1.0], dx=[-1, 2, 1, 0]),
         'ranged': _seq(stretch=[0.95, 1.1, 1.0, 1.0], sway=[-1, 1, 0, 0]),
-        'death': _seq(squash=[0.8, 0.6, 0.4, 0.25], stretch=[1.05, 1.1, 1.15, 1.2], alpha=[1, 0.9, 0.7, 0.4]),
+        'death': _seq(squash=[0.8, 0.6, 0.4, 0.25], stretch=[1.05, 1.1, 1.15, 1.2], dim=DIM),
     },
     'flyer': {
         'idle': _seq(lift=[1, 2, 3, 2], flap=[0, 1, 0, 1]),
         'run': _seq(lift=[2, 4, 3, 1], flap=[1, 0, 1, 0]),
         'melee': _seq(dx=[-1, 3, 2, 0], lift=[3, 1, 1, 2]), 'ranged': _seq(lift=[2, 3, 2, 2], sway=[-1, -2, 1, 0]),
-        'death': _seq(lift=[3, 1, 0, 0], rotate=[15, 40, 58, 65], squash=[1.0, 0.92, 0.8, 0.75], alpha=[1, 1, 0.7, 0.4]),
+        'death': _seq(lift=[3, 1, 0, 0], rotate=[0, 45, 90, 90], squash=[1.0, 0.92, 0.75, 0.75], dim=DIM),
     },
     'floater': {
         'idle': _seq(lift=[1, 2, 3, 2]),
@@ -792,20 +795,20 @@ BODY_FRAMES = {
         'run': [_fr(squash=0.85, stretch=1.1), _fr(squash=1.1, stretch=0.92, lift=4), _fr(lift=6),
                 _fr(squash=0.85, stretch=1.1)],
         'melee': _seq(stretch=[0.9, 1.2, 1.1, 1.0], dx=[-1, 3, 2, 0]), 'ranged': RANGED_DRAW,
-        'death': _seq(squash=[0.7, 0.45, 0.3, 0.2], stretch=[1.1, 1.2, 1.3, 1.35], alpha=[1, 1, 0.7, 0.4]),
+        'death': _seq(squash=[0.7, 0.45, 0.3, 0.2], stretch=[1.1, 1.2, 1.3, 1.35], dim=DIM),
     },
     'colossus': {
         'idle': _seq(breathe=[0, 1, 1, 0]),
         'run': _seq(sway=[-1, 0, 1, 0], shear=[1, 0, -1, 0]),
         'melee': _seq(lift=[1, 2, 0, 0], squash=[1.0, 1.04, 0.94, 1.0], dx=[0, 0, 2, 0]), 'ranged': RANGED_DRAW,
-        'death': _seq(crumble=[0.15, 0.35, 0.6, 0.85], alpha=[1, 1, 0.8, 0.5]),
+        'death': _seq(crumble=[0.15, 0.35, 0.6, 0.85], dim=DIM),
     },
     'blob': {
         'idle': _seq(squash=[1.0, 0.94, 0.9, 0.94], stretch=[1.0, 1.04, 1.08, 1.04]),
         'run': _seq(squash=[0.85, 1.08, 1.0, 0.9], stretch=[1.12, 0.94, 1.0, 1.08], lift=[0, 2, 1, 0]),
         'melee': _seq(squash=[0.8, 1.15, 1.05, 1.0], dx=[0, 2, 1, 0]),
         'ranged': _seq(squash=[0.85, 1.12, 1.0, 1.0]),
-        'death': _seq(squash=[0.7, 0.45, 0.25, 0.12], stretch=[1.15, 1.3, 1.4, 1.5], alpha=[1, 0.9, 0.7, 0.4]),
+        'death': _seq(squash=[0.7, 0.45, 0.25, 0.12], stretch=[1.15, 1.3, 1.4, 1.5], dim=DIM),
     },
 }
 
@@ -862,6 +865,41 @@ def _pose(img, f):
     return body, shadow
 
 
+def _shade(c, dim, alpha):
+    """Palettenstufen dunkler (wird beim Einrasten auf die nächste Palettenfarbe gezogen) und Deckkraft."""
+    if dim:
+        k = 0.7 ** dim
+        c = (round(c[0] * k), round(c[1] * k), round(c[2] * k), c[3])
+    if alpha < 1.0:
+        c = (c[0], c[1], c[2], round(c[3] * alpha))
+    return c
+
+
+def _turned(body, angle_deg, squash, stretch):
+    """Gestauchte und gedrehte Figur (zugeschnitten). Vielfache von 90° werden exakt gedreht, alles andere
+    mit RotSprite: zweimal Scale2x, mit nächstem Nachbarn drehen, je 4x4 Zelle die häufigste Farbe."""
+    import math
+    import palette
+    k = 1 if angle_deg % 90 == 0 else 4
+    src = pi.scale2x(pi.scale2x(body)) if k == 4 else body
+    a = math.radians(angle_deg)
+    cos_a, sin_a = (round(math.cos(a)), round(math.sin(a))) if k == 1 else (math.cos(a), math.sin(a))
+    size = (max(body.w, body.h) * 2 + 4) * k
+    out = Img(size, size)
+    fx, fy = src.w / 2.0, float(src.h)  # Fußpunkt
+    for oy in range(size):
+        for ox in range(size):
+            px, py = ox + 0.5 - size / 2.0, oy + 0.5 - size / 2.0
+            rx = px * cos_a + py * sin_a
+            ry = -px * sin_a + py * cos_a
+            ix, iy = int(math.floor(rx / stretch + fx)), int(math.floor(ry / squash + fy))
+            if 0 <= ix < src.w and 0 <= iy < src.h:
+                out.px[oy * size + ox] = src.px[iy * src.w + ix]
+    if k > 1:
+        out = palette.downscale_mode(out, size // k, size // k)
+    return pi.trim(out)
+
+
 def _frame(img, f):
     """Ein Bild: Pose, dann Höhe/Breite, Drehung, Verschiebung und Deckkraft um den Fußpunkt."""
     import math
@@ -869,34 +907,38 @@ def _frame(img, f):
     w, h = body.w, body.h
     out = Img(w, h + TOP + 1)
     squash, stretch = f.get('squash', 1.0), f.get('stretch', 1.0)
-    angle = math.radians(f.get('rotate', 0))
-    cos_a, sin_a = math.cos(angle), math.sin(angle)
+    rotate = f.get('rotate', 0)
     lift, dx = f.get('lift', 0), f.get('dx', 0)
-    alpha = f.get('alpha', 1.0)
+    alpha, dim = f.get('alpha', 1.0), f.get('dim', 0)
     foot_x, foot_y = w / 2.0, float(h)
     base_y = TOP + 1
-    # Schatten bleibt am Boden, wird beim Abheben etwas kleiner
+    # Schatten bleibt am Boden
     for y in range(h):
         for x in range(w):
             c = shadow.px[y * w + x]
             if c[3]:
-                out.set(x, y + base_y - 1, (c[0], c[1], c[2], round(c[3] * alpha)) if alpha < 1.0 else c)
+                out.set(x, y + base_y - 1, _shade(c, 0, alpha))
+    if rotate:
+        # Gedreht: Figur liegt mit ihrer Unterkante auf dem Boden, mittig über dem Fußpunkt
+        turned = _turned(body, rotate, squash, stretch)
+        x0 = round(foot_x - turned.w / 2.0) + dx
+        y0 = base_y - 1 + h - turned.h - lift
+        for y in range(turned.h):
+            for x in range(turned.w):
+                c = turned.px[y * turned.w + x]
+                if c[3]:
+                    out.set(x0 + x, y0 + y, pi.over(out.get(x0 + x, y0 + y), _shade(c, dim, alpha)))
+        return out
     for oy in range(out.h):
         for ox in range(w):
             # Rückwärts abbilden: Zielpunkt -> Punkt im Körperbild
-            px = ox - dx - foot_x
-            py = oy - base_y + 1 + lift - foot_y
-            rx = px * cos_a + py * sin_a
-            ry = -px * sin_a + py * cos_a
-            sx = rx / stretch + foot_x
-            sy = ry / squash + foot_y
+            sx = (ox - dx - foot_x) / stretch + foot_x
+            sy = (oy - base_y + 1 + lift - foot_y) / squash + foot_y
             ix, iy = int(math.floor(sx)), int(math.floor(sy))
             if 0 <= ix < w and 0 <= iy < h:
                 c = body.px[iy * w + ix]
                 if c[3]:
-                    if alpha < 1.0:
-                        c = (c[0], c[1], c[2], round(c[3] * alpha))
-                    out.set(ox, oy, pi.over(out.get(ox, oy), c))
+                    out.set(ox, oy, pi.over(out.get(ox, oy), _shade(c, dim, alpha)))
     return out
 
 
